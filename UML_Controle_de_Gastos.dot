@@ -1,0 +1,61 @@
+digraph UML {
+  graph [rankdir=TB, bgcolor="white", pad="0.3", nodesep="0.35", ranksep="0.7",
+         fontname="Arial", labelloc="t", fontsize=22, compound=true, newrank=true,
+         label="DIAGRAMA DE CLASSES — CONTROLE DE GASTOS\n\n"];
+  node [shape=record, style="rounded,filled", fillcolor="#F7F9FC", color="#425466", fontname="Arial", fontsize=10, margin="0.12,0.08"];
+  edge [color="#425466", fontname="Arial", fontsize=9, arrowsize=0.8];
+
+  Main [label="{Main (pacote controlegastos)| |+ main(args): void\l- executarCaso(nome, conta, operacao): void\l- fotografarConta(conta): String\l}", fillcolor="#EEF6EE"];
+
+  subgraph cluster_contas {
+    label="pacote controlegastos.contas"; fontname="Arial"; fontsize=13; style="rounded,dashed"; color="#7A8794";
+    Transacao [label="{Transacao «abstrata»|- proximoId: int  (estático)\l- identificador: int\l- nome: String\l- descricao: String\l- valor: double\l- data: LocalDate\l- categoria: Categoria\l|# Transacao(nome, descricao, valor, data, categoria)\l# Transacao(id, nome, descricao, valor, data, categoria)\l+ getEfeitoNoSaldo(): double  (abstrato)\l+ getTipo(): String  (abstrato)\l+ toString(): String\l+ getters\l}"];
+    Receita [label="{Receita| |+ Receita(nome, descricao, valor, data, categoria)\l~ Receita(id, nome, descricao, valor, data, categoria)\l+ getEfeitoNoSaldo(): double\l+ getTipo(): String\l+ toString(): String\l}"];
+    Despesa [label="{Despesa| |+ Despesa(nome, descricao, valor, data, categoria)\l~ Despesa(id, nome, descricao, valor, data, categoria)\l+ getEfeitoNoSaldo(): double\l+ getTipo(): String\l+ toString(): String\l}"];
+    Imprimivel [label="{«interface»\nImprimivel| |+ imprimirExtrato(): void\l}", fillcolor="#FFF8E8"];
+    Conta [label="{Conta|- TOLERANCIA: double  (estático)\l- titular: String\l- transacoes: List\<Transacao\>\l- saldo: double\l|+ Conta(titular)\l+ inserir(nome, descricao, valor, data, categoria): int\l+ inserirReceita(...): int\l+ inserirDespesa(...): int\l+ inserir(transacao: Transacao): void\l+ atualizar(id, nome, descricao, valor, data, categoria): void\l+ remover(id): void\l+ consultarSaldo(): double\l+ getTransacoes(): List\<Transacao\>\l+ relatorioReceitas(): Relatorio\<Receita\>\l+ relatorioDespesas(): Relatorio\<Despesa\>\l+ imprimirExtrato(): void\l+ imprimirExtrato(categoria): void\l+ imprimirExtrato(inicio, fim): void\l- validar(...): void\l- verificarSaldo(...): void\l}"];
+    Relatorio [label="{Relatorio\<T extends Transacao\>|- titulo: String\l- itens: List\<T\>\l|+ adicionar(item: T): void\l+ getItens(): List\<T\>\l+ total(): double\l+ exibir(): void\l}"];
+    {rank=same; Receita; Despesa}
+  }
+
+  subgraph cluster_categorias {
+    label="pacote controlegastos.categorias"; fontname="Arial"; fontsize=13; style="rounded,dashed"; color="#7A8794";
+    Categoria [label="{Categoria|- nome: String\l- tipo: Tipo\l|~ Categoria(nome, tipo)\l+ getNome(): String\l+ getTipo(): Tipo\l|enum Tipo: RECEITA, DESPESA\l}"];
+    Plano [label="{PlanoDeContas|- RECEITAS: List\<String\>  (estático)\l- DESPESAS: List\<String\>  (estático)\l|+ criarReceita(nome): Categoria\l+ criarDespesa(nome): Categoria\l+ criar(tipo, nome): Categoria\l- criar(nome, tipo, permitidas): Categoria\l}"];
+  }
+
+  subgraph cluster_util {
+    label="pacote controlegastos.util"; fontname="Arial"; fontsize=13; style="rounded,dashed"; color="#7A8794";
+    Moeda [label="{Moeda «final»|+ BR: Locale  (estático)\l|- Moeda()\l+ formatar(valor: double): String  (estático)\l}"];
+  }
+
+  subgraph cluster_excecoes {
+    label="pacote controlegastos.excecoes"; fontname="Arial"; fontsize=13; style="rounded,dashed"; color="#7A8794";
+    ExBase [label="{ControleGastosException|extends Exception\l|+ ControleGastosException(mensagem)\l}"];
+    ExNome [label="{NomeInvalidoOuNuloException| |+ NomeInvalidoOuNuloException()\l+ NomeInvalidoOuNuloException(mensagem)\l}"];
+    ExCat [label="{CategoriaNaoDefinidaException| |+ CategoriaNaoDefinidaException(mensagem)\l}"];
+    ExValor [label="{ValorInvalidoException| |+ ValorInvalidoException(valor: double)\l}"];
+    ExSaldo [label="{SaldoInsuficienteException| |+ SaldoInsuficienteException(saldoDisponivel, valor)\l}"];
+    ExTrans [label="{TransacaoNaoEncontradaException| |+ TransacaoNaoEncontradaException(id: int)\l}"];
+    {rank=same; ExNome; ExCat; ExValor; ExSaldo; ExTrans}
+  }
+
+  Main -> Conta [style=dashed, arrowhead=vee, label="usa"];
+  Main -> Plano [style=dashed, arrowhead=vee, label="usa"];
+  Main -> Imprimivel [style=dashed, arrowhead=vee, label="usa"];
+  Main -> Moeda [style=dashed, arrowhead=vee, label="usa"];
+  Conta -> ExTrans [style=dashed, arrowhead=vee, label="lança"];
+  Receita -> Transacao [arrowhead=empty];
+  Despesa -> Transacao [arrowhead=empty];
+  Conta -> Imprimivel [arrowhead=empty, style=dashed, label="implementa"];
+  Conta -> Transacao [arrowhead=odiamond, label="1 contém 0..*"];
+  Conta -> Relatorio [style=dashed, arrowhead=vee, label="cria"];
+  Relatorio -> Transacao [style=dashed, arrowhead=vee, label="T extends"];
+  Transacao -> Categoria [arrowhead=vee, label="categoria"];
+  Plano -> Categoria [style=dashed, arrowhead=vee, label="cria e valida"];
+  ExNome -> ExBase [arrowhead=empty];
+  ExCat -> ExBase [arrowhead=empty];
+  ExValor -> ExBase [arrowhead=empty];
+  ExSaldo -> ExBase [arrowhead=empty];
+  ExTrans -> ExBase [arrowhead=empty];
+}
